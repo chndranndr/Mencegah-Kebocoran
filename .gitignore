@@ -1,0 +1,29 @@
+# Environment secrets (never commit)
+.env
+.env.*
+!.env.example
+
+# Real financial documents (only synthetic files under fixtures/anonymized/ are allowed)
+fixtures/private/
+*.pdf
+!fixtures/anonymized/**/*.pdf
+
+# Local agent scratch/overrides
+.agents/*.local.json
+
+# Rust
+backend/target/
+
+# Node / Web
+apps/web/node_modules/
+apps/web/.next/
+apps/web/out/
+
+# Mobile
+apps/mobile/.dart_tool/
+apps/mobile/build/
+apps/mobile/node_modules/
+
+# OS & Editor
+.DS_Store
+Thumbs.db

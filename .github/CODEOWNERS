@@ -1,0 +1,14 @@
+# Protect verification harnesses, security guardrails, review criteria, and core financial invariants.
+# Replace @chndranndr with your team handle when adding maintainers.
+
+/.github/                     @chndranndr
+/.agents/                     @chndranndr
+/scripts/                     @chndranndr
+/REVIEW.md                    @chndranndr
+/AGENTS.md                    @chndranndr
+/ARCHITECTURE.md              @chndranndr
+/tests/acceptance/            @chndranndr
+/backend/crates/domain/       @chndranndr
+/backend/crates/ledger/       @chndranndr
+/backend/migrations/          @chndranndr
+/docs/SECURITY.md             @chndranndr

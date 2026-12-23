@@ -1,0 +1,26 @@
+[
+  {
+    "label": "shopeepay_qris_payment",
+    "package_name": "com.shopeepay.id",
+    "title": "Pembayaran Berhasil",
+    "big_text": "Pembayaran berhasil sebesar Rp35.000 di WARUNG KOPI NUSANTARA menggunakan Saldo ShopeePay. Ref: SP202612020001",
+    "is_group_summary": false,
+    "expected_outcome": "parsed_expense"
+  },
+  {
+    "label": "shopeepay_topup_from_bca",
+    "package_name": "com.shopeepay.id",
+    "title": "Isi Saldo Berhasil",
+    "big_text": "Isi Saldo sebesar Rp100.000 dari Bank BCA telah masuk ke Saldo ShopeePay kamu.",
+    "is_group_summary": false,
+    "expected_outcome": "parsed_transfer_candidate"
+  },
+  {
+    "label": "shopee_marketing_promo",
+    "package_name": "com.shopee.id",
+    "title": "Gratis Ongkir Rp0!",
+    "big_text": "Belanja sekarang dan nikmati diskon hingga 90% khusus hari ini!",
+    "is_group_summary": false,
+    "expected_outcome": "ignored_promo"
+  }
+]

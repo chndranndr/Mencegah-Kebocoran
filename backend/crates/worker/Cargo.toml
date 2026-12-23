@@ -1,0 +1,15 @@
+[package]
+name = "mk-worker"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+mk-domain = { path = "../domain" }
+mk-ledger = { path = "../ledger" }
+mk-parsers = { path = "../parsers" }
+mk-storage = { path = "../storage" }
+
+[lints]
+workspace = true

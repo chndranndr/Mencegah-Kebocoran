@@ -1,0 +1,12 @@
+[package]
+name = "mk-parsers"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+mk-domain = { path = "../domain" }
+
+[lints]
+workspace = true

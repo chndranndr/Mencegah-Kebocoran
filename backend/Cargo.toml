@@ -1,0 +1,25 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/domain",
+    "crates/parsers",
+    "crates/ledger",
+    "crates/storage",
+    "crates/api",
+    "crates/worker",
+]
+
+[workspace.package]
+edition = "2021"
+version = "0.1.0"
+license = "MIT"
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+float_arithmetic = "deny"
+unwrap_used = "deny"
+expect_used = "deny"

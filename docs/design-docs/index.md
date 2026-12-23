@@ -1,0 +1,6 @@
+# Design Documents & ADRs Index
+
+| Document | Topic | Status |
+| :--- | :--- | :--- |
+| [core-beliefs.md](core-beliefs.md) | Agent-first operating principles & golden principles for Mencegah Kebocoran | Active |
+| [adr-001-layered-architecture.md](adr-001-layered-architecture.md) | Layered Rust Cargo workspace DAG, fixed-precision decimals, privacy boundaries, and client stack choices | Accepted |
