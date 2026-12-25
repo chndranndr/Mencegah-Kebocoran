@@ -8,6 +8,7 @@ mod bca_pdf;
 mod decimal;
 
 pub use bca_common::BcaStatementParser;
+pub use bca_pdf::reparse_pdf_row;
 pub use decimal::{parse_bca_decimal, parse_decimal_to_minor_units};
 
 use mk_domain::{DomainError, ParseOutcome, TransactionParser};

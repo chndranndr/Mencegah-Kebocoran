@@ -45,8 +45,8 @@ Write and review these tests before implementing the corresponding vertical slic
 | **M3: Core Ledger, Dedup, Recon & Rules** | `mk-ledger` | **Done** | Passed Gate 2 (5/5 verifiers). 21/21 integration tests pass (14 dedup/reconcile + 7 rules/splits/period/budget/FX/balance). |
 | **M4: BCA CSV/PDF Parser & Fixtures** | `mk-parsers`, `fixtures/anonymized/bca/` | **Done** | Passed Gate 2 (5/5 verifiers). 23/23 tests pass (2 unit + 11 CSV + 7 PDF incl. RAM-only encrypted PDF + 3 number/ShopeePay regression). |
 | **M5: Web Dashboard MVP** | `apps/web/` | **In Progress (Iter 2)** | Next.js + Tailwind + Recharts + Vitest scaffolded (`TD-002` resolved). `tsc --noEmit && eslint .` and 21/21 Vitest tests pass. Needs final Gate re-verification pass after Iter 2 fixes. |
-| **M6: REST API, Worker & Acceptance Tests** | `mk-api`, `mk-worker`, `tests/acceptance/` | **Pending** | Blocked on M2 final gate; composition roots currently compile cleanly with scaffold stubs. |
-| **M7: Full Integration & E2E Run** | `tests/e2e/` (221 live tests Tiers 1–4) | **Pending** | E2E suite itself is verified (`TEST_READY.md` published); live run pending M6 API & Worker completion. |
+| **M6: REST API, Worker & Acceptance Tests** | `mk-api`, `mk-worker`, `tests/acceptance/` | **In verification** | Axum routes, JWT auth, PostgreSQL repositories, ingestion, daily snapshots and financial acceptance tests implemented. |
+| **M7: Full Integration & E2E Run** | `tests/e2e/` (221 live tests Tiers 1–4) | **In verification** | CI starts the API, worker and Next.js and runs the live suite after canonical and acceptance checks. |
 
 ## Decision Log
 

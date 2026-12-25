@@ -979,6 +979,13 @@ impl TransactionRepo {
             None => return Err(DomainError::NotFound("transaction not found".to_string())),
         };
 
+        // A second importer may have planned this match before the row lock was acquired.
+        if existing.kind == TransactionKind::Transfer
+            || existing.reconciliation_status == ReconciliationStatus::Reconciled
+        {
+            return Err(DomainError::Conflict("counterpart already reconciled".into()));
+        }
+
         let mut lock_ids = vec![
             params.source_account_id,
             params.counterparty_account_id,
@@ -1216,6 +1223,18 @@ impl TransactionRepo {
             event_ids.push(ev.id);
         }
 
+        // A concurrent import can finish between classification and account locking.
+        // Read the persisted event links once under the account lock before inserting.
+        let linked: Vec<Uuid> = sqlx::query_scalar(
+            "SELECT source_event_id FROM transactions WHERE user_id = $1 AND source_event_id = ANY($2)",
+        )
+        .bind(user_id)
+        .bind(&event_ids)
+        .fetch_all(&mut *db_tx)
+        .await
+        .map_err(map_sqlx_error)?;
+        let linked: HashSet<_> = linked.into_iter().collect();
+
         // 2. Apply each classified action inside the same transaction.
         let mut created_transactions = Vec::new();
         let mut enriched_transactions = Vec::new();
@@ -1230,6 +1249,9 @@ impl TransactionRepo {
                     if input.source_event_id.is_none() {
                         input.source_event_id =
                             raw_event_index.and_then(|idx| event_ids.get(idx).copied());
+                    }
+                    if input.source_event_id.is_some_and(|id| linked.contains(&id)) {
+                        continue;
                     }
                     let created = Self::create_in_tx(&mut db_tx, user_id, input).await?;
                     created_transactions.push(created);

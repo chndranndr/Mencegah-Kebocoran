@@ -59,7 +59,7 @@ jobs:
           DATABASE_URL: postgres://mk_dev:mk_dev_password@localhost:5432/mencegah_kebocoran
         run: |
           cargo fmt --manifest-path backend/Cargo.toml --all
-          for file in backend/crates/{api,worker}/src/*.rs; do
+          for file in $(git diff --name-only -- '*.rs'); do
             echo "BEGIN_RUST $file"
             cat "$file"
             echo END_RUST
@@ -74,7 +74,7 @@ jobs:
           BACKEND_API_URL: http://127.0.0.1:8080
         run: |
           set -euo pipefail
-          cargo build --manifest-path backend/Cargo.toml -p mk-api -p mk-worker
+          cargo build --config 'profile.dev.package.argon2.opt-level=3' --config 'profile.dev.package.blake2.opt-level=3' --manifest-path backend/Cargo.toml -p mk-api -p mk-worker
           export JWT_SECRET="$(openssl rand -hex 32)"
           backend/target/debug/mk-api &
           api=$!
