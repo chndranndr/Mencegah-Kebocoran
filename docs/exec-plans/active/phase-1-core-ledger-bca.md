@@ -36,8 +36,21 @@ Write and review these tests before implementing the corresponding vertical slic
 - `bca_shopeepay_transfer`: Outgoing BCA VA ShopeePay + incoming ShopeePay credit within 30 minutes (with/without Rp1.000 fee) becomes one `transfer` + optional `Biaya Admin Bank` expense without inflating total expenses.
 - `acid_ledger_rollback`: A failing split transaction leaves account balances unchanged.
 
+## Progress Snapshot (2026-12-25)
+
+| Milestone | Scope | Status | Verification Summary |
+| :--- | :--- | :--- | :--- |
+| **M1: Core Domain & API Contract** | `backend/Cargo.toml`, `mk-domain`, `docs/generated/api-contract.md` | **Done** | Passed Gate 3 (5/5 verifiers). `Money` migrated to `rust_decimal::Decimal` (`TD-001` resolved). 12/12 `mk-domain` unit tests pass. |
+| **M2: Database Migrations & ACID Storage** | `backend/migrations/202612240001_init_core_ledger.sql`, `mk-storage` | **In Progress (Iter 2)** | All 3 unit tests + 15/15 PostgreSQL integration tests pass in `./scripts/check.sh` (including deadlock-free opposite transfers, ACID split rollback, tenant isolation, and signed ledger CRUD). Needs final Gate re-verification pass after Iter 2 fixes. |
+| **M3: Core Ledger, Dedup, Recon & Rules** | `mk-ledger` | **Done** | Passed Gate 2 (5/5 verifiers). 21/21 integration tests pass (14 dedup/reconcile + 7 rules/splits/period/budget/FX/balance). |
+| **M4: BCA CSV/PDF Parser & Fixtures** | `mk-parsers`, `fixtures/anonymized/bca/` | **Done** | Passed Gate 2 (5/5 verifiers). 23/23 tests pass (2 unit + 11 CSV + 7 PDF incl. RAM-only encrypted PDF + 3 number/ShopeePay regression). |
+| **M5: Web Dashboard MVP** | `apps/web/` | **In Progress (Iter 2)** | Next.js + Tailwind + Recharts + Vitest scaffolded (`TD-002` resolved). `tsc --noEmit && eslint .` and 21/21 Vitest tests pass. Needs final Gate re-verification pass after Iter 2 fixes. |
+| **M6: REST API, Worker & Acceptance Tests** | `mk-api`, `mk-worker`, `tests/acceptance/` | **Pending** | Blocked on M2 final gate; composition roots currently compile cleanly with scaffold stubs. |
+| **M7: Full Integration & E2E Run** | `tests/e2e/` (221 live tests Tiers 1–4) | **Pending** | E2E suite itself is verified (`TEST_READY.md` published); live run pending M6 API & Worker completion. |
+
 ## Decision Log
 
 | Date | Decision | Rationale |
 | :--- | :--- | :--- |
 | 2026-12-24 | Initialized agent-first harness and layered Rust workspace before adding external crates | Keeps `./scripts/check.sh` fast and green from commit 1 while enforcing architecture and financial invariants early. |
+| 2026-12-25 | Checkpoint commit after M1/M3/M4 passed gates and `./scripts/check.sh` went green across backend + web | Persists verified progress (M1–M5 code + `TEST_READY.md` E2E suite) before resuming M2/M5 final gates and M6–M7 implementation. |

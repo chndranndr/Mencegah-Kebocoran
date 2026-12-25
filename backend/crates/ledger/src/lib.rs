@@ -2,61 +2,68 @@
 //!
 //! Allowed internal dependency: `mk-domain` only.
 
-use mk_domain::{Currency, Money};
+pub mod balance;
+pub mod budget;
+pub mod dedup;
+pub mod fx;
+pub mod period;
+pub mod reconcile;
+pub mod rules;
+pub mod splits;
 
-/// Maximum time window (`±30 minutes`) for pairing internal BCA <-> ShopeePay transfers (PRD 3.3).
-pub const INTERNAL_TRANSFER_WINDOW_SECS: i64 = 30 * 60;
+use mk_domain::{Decimal, RoundingStrategy};
 
-/// Standard BCA -> ShopeePay VA admin fee (Rp1.000 = 100_000 minor units).
-pub const BCA_SHOPEEPAY_ADMIN_FEE_MINOR: i64 = 100_000;
+pub use balance::{
+    compute_asset_allocation, compute_balance_delta, compute_net_worth_idr, reverse_balance_delta,
+    AssetAllocationBucket, BalanceDelta,
+};
+pub use budget::{calculate_budget_progress, calculate_dashboard_safe_to_spend, BudgetProgress};
+pub use dedup::{
+    compute_dedup_hash, deduplicate_batch, deduplicate_single, format_signed_amount_2dp,
+    normalize_memo, normalize_provider_ref, plan_metadata_enrichment, DedupCandidate,
+    DedupDecision, DedupMatchLayer, ExistingTransactionRecord, MetadataEnrichment,
+    FUZZY_DEDUP_WINDOW_SECS,
+};
+pub use fx::{
+    convert_from_idr, convert_to_idr, default_rate_to_idr, validate_exchange_rate,
+    MAX_FX_RATE_SCALE,
+};
+pub use period::{clamp_day, last_day_of_month, parse_year_month, BillingPeriod};
+pub use reconcile::{
+    is_bca_bank_account, is_bca_to_shopeepay_topup_match, is_liability_repayment_memo,
+    is_shopeepay_ewallet_account, is_shopeepay_va_memo, plan_liability_repayment,
+    reconcile_transfer_single, reconcile_transfers_batch, reconciled_merge_balance_deltas,
+    within_transfer_window, AccountDescriptor, LiabilityRepaymentPlan, ReconciledBalanceDeltas,
+    TransferDirection, TransferLeg, TransferMatch, TransferReconciliationOutcome,
+    ADMIN_FEE_CATEGORY_NAME, BCA_SHOPEEPAY_ADMIN_FEE_IDR, DATE_ONLY_TRANSFER_WINDOW_SECS,
+    INTERNAL_TRANSFER_WINDOW_SECS,
+};
+pub use rules::{
+    compile_safe_regex, match_category_rule, status_for_rule_match, validate_rule_pattern,
+    validate_rule_priority, CategoryRuleEngine, RuleMatch, RuleMatchTarget, MAX_RULE_PATTERN_CHARS,
+    REGEX_DFA_SIZE_LIMIT_BYTES, REGEX_SIZE_LIMIT_BYTES,
+};
+pub use splits::{validate_optional_splits, validate_splits};
 
-/// Checks whether an outgoing BCA amount and incoming ShopeePay amount qualify as a top-up pair
-/// within the `±30 minute` reconciliation window, allowing an optional Rp1.000 admin fee.
-pub fn is_bca_to_shopeepay_topup_match(
-    bca_outflow: Money,
-    shopeepay_inflow: Money,
-    delta_secs: i64,
-) -> Option<Money> {
-    if bca_outflow.currency() != Currency::Idr || shopeepay_inflow.currency() != Currency::Idr {
-        return None;
-    }
-    if delta_secs.abs() > INTERNAL_TRANSFER_WINDOW_SECS {
-        return None;
-    }
-
-    let fee_diff = bca_outflow.minor_units() - shopeepay_inflow.minor_units();
-    if fee_diff == 0 || fee_diff == BCA_SHOPEEPAY_ADMIN_FEE_MINOR {
-        Some(Money::from_minor_units(fee_diff, Currency::Idr))
-    } else {
-        None
-    }
+/// Rounds `value` to exact 2 decimal places using `MidpointAwayFromZero`
+/// and normalizes negative zero (`-0.00`) to `0.00`.
+pub(crate) fn round_dp_2(value: Decimal) -> Decimal {
+    normalize_decimal_scale(value, 2)
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+/// Rounds `value` to exact 6 decimal places using `MidpointAwayFromZero`
+/// and normalizes negative zero (`-0.000000`) to `0.000000`.
+pub(crate) fn round_dp_6(value: Decimal) -> Decimal {
+    normalize_decimal_scale(value, 6)
+}
 
-    #[test]
-    fn matches_exact_and_admin_fee_topup_within_30_minutes() {
-        let out_exact = Money::from_minor_units(10_000_000, Currency::Idr);
-        let in_exact = Money::from_minor_units(10_000_000, Currency::Idr);
-        assert_eq!(
-            is_bca_to_shopeepay_topup_match(out_exact, in_exact, 120),
-            Some(Money::from_minor_units(0, Currency::Idr))
-        );
-
-        let out_with_fee = Money::from_minor_units(10_100_000, Currency::Idr);
-        assert_eq!(
-            is_bca_to_shopeepay_topup_match(out_with_fee, in_exact, -600),
-            Some(Money::from_minor_units(
-                BCA_SHOPEEPAY_ADMIN_FEE_MINOR,
-                Currency::Idr
-            ))
-        );
-
-        assert_eq!(
-            is_bca_to_shopeepay_topup_match(out_exact, in_exact, INTERNAL_TRANSFER_WINDOW_SECS + 1),
-            None
-        );
+fn normalize_decimal_scale(value: Decimal, scale: u32) -> Decimal {
+    let rounded = value.round_dp_with_strategy(scale, RoundingStrategy::MidpointAwayFromZero);
+    if rounded.is_zero() {
+        Decimal::from_parts(0, 0, 0, false, scale)
+    } else {
+        let mut out = rounded;
+        out.rescale(scale);
+        out
     }
 }

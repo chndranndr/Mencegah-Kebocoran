@@ -6,10 +6,18 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+chrono.workspace = true
 mk-domain = { path = "../domain" }
 mk-ledger = { path = "../ledger" }
 mk-parsers = { path = "../parsers" }
 mk-storage = { path = "../storage" }
+rust_decimal.workspace = true
+serde_json.workspace = true
+sqlx.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+uuid.workspace = true
 
 [lints]
 workspace = true

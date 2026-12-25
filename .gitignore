@@ -10,6 +10,7 @@ fixtures/private/
 
 # Local agent scratch/overrides
 .agents/*.local.json
+.agents/teamwork/
 
 # Rust
 backend/target/
@@ -18,6 +19,7 @@ backend/target/
 apps/web/node_modules/
 apps/web/.next/
 apps/web/out/
+apps/web/tsconfig.tsbuildinfo
 
 # Mobile
 apps/mobile/.dart_tool/
