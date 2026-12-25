@@ -8,6 +8,7 @@ const apiOrigin =
 const nextConfig: NextConfig = {
   async rewrites() {
     return [
+      { source: "/favicon.ico", destination: "/wallet.svg" },
       {
         source: "/api/:path*",
         destination: `${apiOrigin}/api/:path*`,
