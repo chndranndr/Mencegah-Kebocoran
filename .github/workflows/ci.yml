@@ -12,6 +12,21 @@ jobs:
   check:
     name: Canonical Check Suite
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: mk_dev
+          POSTGRES_PASSWORD: mk_dev_password
+          POSTGRES_DB: mencegah_kebocoran
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U mk_dev -d mencegah_kebocoran"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -26,5 +41,20 @@ jobs:
         with:
           workspaces: backend -> target
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: '10'
+
+      - name: Install frontend dependencies
+        run: pnpm --dir apps/web install --frozen-lockfile
+
       - name: Run canonical checks
+        env:
+          DATABASE_URL: postgres://mk_dev:mk_dev_password@localhost:5432/mencegah_kebocoran
         run: ./scripts/check.sh
