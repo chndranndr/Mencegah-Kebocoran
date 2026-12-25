@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Git pre-commit hook: block commits containing sensitive files or secret patterns.
+# Enable locally via: ./scripts/install-hooks.sh
+
+ROOT="$(git rev-parse --show-toplevel)"
+exec "$ROOT/scripts/check-secrets.sh" --staged
