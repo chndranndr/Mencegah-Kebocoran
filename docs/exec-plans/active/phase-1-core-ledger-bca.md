@@ -1,6 +1,6 @@
 # Phase 1 Execution Plan: Core Ledger, BCA Import & Web MVP
 
-**Status:** Active  
+**Status:** Phase 1 functional checks passed, pending PR review  
 **Source PRD:** [../../product-specs/prd.md](../../product-specs/prd.md) (Section 9 — Fase 1)
 
 ## Goal & Definition of Done
@@ -41,12 +41,12 @@ Write and review these tests before implementing the corresponding vertical slic
 | Milestone | Scope | Status | Verification Summary |
 | :--- | :--- | :--- | :--- |
 | **M1: Core Domain & API Contract** | `backend/Cargo.toml`, `mk-domain`, `docs/generated/api-contract.md` | **Done** | Passed Gate 3 (5/5 verifiers). `Money` migrated to `rust_decimal::Decimal` (`TD-001` resolved). 12/12 `mk-domain` unit tests pass. |
-| **M2: Database Migrations & ACID Storage** | `backend/migrations/202612240001_init_core_ledger.sql`, `mk-storage` | **In Progress (Iter 2)** | All 3 unit tests + 15/15 PostgreSQL integration tests pass in `./scripts/check.sh` (including deadlock-free opposite transfers, ACID split rollback, tenant isolation, and signed ledger CRUD). Needs final Gate re-verification pass after Iter 2 fixes. |
+| **M2: Database Migrations & ACID Storage** | `backend/migrations/202612240001_init_core_ledger.sql`, `mk-storage` | **CI verified** | All 3 unit tests + 15/15 PostgreSQL integration tests pass in `./scripts/check.sh` (including deadlock-free opposite transfers, ACID split rollback, tenant isolation, and signed ledger CRUD). Reverified with PostgreSQL and live HTTP tests in CI. |
 | **M3: Core Ledger, Dedup, Recon & Rules** | `mk-ledger` | **Done** | Passed Gate 2 (5/5 verifiers). 21/21 integration tests pass (14 dedup/reconcile + 7 rules/splits/period/budget/FX/balance). |
 | **M4: BCA CSV/PDF Parser & Fixtures** | `mk-parsers`, `fixtures/anonymized/bca/` | **Done** | Passed Gate 2 (5/5 verifiers). 23/23 tests pass (2 unit + 11 CSV + 7 PDF incl. RAM-only encrypted PDF + 3 number/ShopeePay regression). |
-| **M5: Web Dashboard MVP** | `apps/web/` | **In Progress (Iter 2)** | Next.js + Tailwind + Recharts + Vitest scaffolded (`TD-002` resolved). `tsc --noEmit && eslint .` and 21/21 Vitest tests pass. Needs final Gate re-verification pass after Iter 2 fixes. |
-| **M6: REST API, Worker & Acceptance Tests** | `mk-api`, `mk-worker`, `tests/acceptance/` | **In verification** | Axum routes, JWT auth, PostgreSQL repositories, ingestion, daily snapshots and financial acceptance tests implemented. |
-| **M7: Full Integration & E2E Run** | `tests/e2e/` (221 live tests Tiers 1–4) | **In verification** | CI starts the API, worker and Next.js and runs the live suite after canonical and acceptance checks. |
+| **M5: Web Dashboard MVP** | `apps/web/` | **CI verified** | Next.js + Tailwind + Recharts + Vitest scaffolded (`TD-002` resolved). `tsc --noEmit && eslint .` and 21/21 Vitest tests pass. Reverified with PostgreSQL and live HTTP tests in CI. |
+| **M6: REST API, Worker & Acceptance Tests** | `mk-api`, `mk-worker`, `tests/acceptance/` | **CI verified** | Axum routes, JWT auth, PostgreSQL repositories, ingestion, daily snapshots and financial acceptance tests implemented. |
+| **M7: Full Integration & E2E Run** | `tests/e2e/` (221 live tests Tiers 1–4) | **CI verified** | CI starts the API, worker and Next.js and runs the live suite after canonical and acceptance checks. |
 
 ## Decision Log
 
@@ -54,3 +54,6 @@ Write and review these tests before implementing the corresponding vertical slic
 | :--- | :--- | :--- |
 | 2026-12-24 | Initialized agent-first harness and layered Rust workspace before adding external crates | Keeps `./scripts/check.sh` fast and green from commit 1 while enforcing architecture and financial invariants early. |
 | 2026-12-25 | Checkpoint commit after M1/M3/M4 passed gates and `./scripts/check.sh` went green across backend + web | Persists verified progress (M1–M5 code + `TEST_READY.md` E2E suite) before resuming M2/M5 final gates and M6–M7 implementation. |
+| 2026-12-25 | Verified API, worker, web and PostgreSQL in [CI](https://github.com/chndranndr/Mencegah-Kebocoran/actions/runs/51788366280) | 221/221 live cases, 6/6 harness tests and all acceptance checks passed. The 500-row synthetic commit took 709 ms. Re-import preserved the exact balance. |
+
+See the [local setup and verification guide](../../phase-1-local.md) for a reproducible development environment.

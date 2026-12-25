@@ -86,8 +86,8 @@ async fn reparse(
 ) -> Reply {
     let repo = RawIngestionRepo::new(app.pool.clone());
     let e = repo.find_by_id(u, id).await?;
-    let mut transaction=None;
-    let mut error=e.parse_error.clone();
+    let mut transaction = None;
+    let mut error = e.parse_error.clone();
     let status = if e.source == IngestionSource::AndroidNotification {
         if e.provider_key == ShopeePayNotificationParser.provider_key()
             && matches!(
@@ -99,26 +99,69 @@ async fn reparse(
         } else {
             IngestionStatus::NeedsReview
         }
-    }else if matches!(e.source,IngestionSource::StatementCsv|IngestionSource::StatementPdf)&&e.parse_status==IngestionStatus::NeedsReview{
- let account=AccountRepo::new(app.pool.clone()).find_by_id(u,e.account_id.ok_or(BAD)?).await?;
- let pdf=e.source==IngestionSource::StatementPdf;
- let outcome=if pdf{
- Some(mk_parsers::reparse_pdf_row(&e.raw_payload,account.currency,account.account_type==AccountType::CreditCard))
- }else{
- // Do not infer a year for archived rows that lost their statement header.
- let date=e.raw_payload.split(',').next().unwrap_or_default().trim_matches('"');
- if NaiveDate::parse_from_str(date,"%d/%m/%Y").is_ok(){
- BcaStatementParser.parse_csv(e.raw_payload.as_bytes()).ok().and_then(|mut s|s.rows.pop()).map(|r|r.outcome)
- }else{None}
- };
- if let Some(ParseOutcome::Parsed(t))=outcome{
- let parsed=StatementParseResult{format:if pdf{"bca_pdf"}else{"bca_csv"}.into(),opening_balance:None,closing_balance:None,rows:vec![StatementRowOutcome{row_index:0,raw_payload:e.raw_payload.clone(),outcome:ParseOutcome::Parsed(t)}]};
- let (_,tx)=batch(app.pool,u,account,parsed,true,pdf,Some(&e.payload_hash)).await?;
- transaction=tx;
- error=None;
- IngestionStatus::Parsed
- }else{IngestionStatus::NeedsReview}
- }else{e.parse_status};
+    } else if matches!(
+        e.source,
+        IngestionSource::StatementCsv | IngestionSource::StatementPdf
+    ) && e.parse_status == IngestionStatus::NeedsReview
+    {
+        let account = AccountRepo::new(app.pool.clone())
+            .find_by_id(u, e.account_id.ok_or(BAD)?)
+            .await?;
+        let pdf = e.source == IngestionSource::StatementPdf;
+        let outcome = if pdf {
+            Some(mk_parsers::reparse_pdf_row(
+                &e.raw_payload,
+                account.currency,
+                account.account_type == AccountType::CreditCard,
+            ))
+        } else {
+            // Do not infer a year for archived rows that lost their statement header.
+            let date = e
+                .raw_payload
+                .split(',')
+                .next()
+                .unwrap_or_default()
+                .trim_matches('"');
+            if NaiveDate::parse_from_str(date, "%d/%m/%Y").is_ok() {
+                BcaStatementParser
+                    .parse_csv(e.raw_payload.as_bytes())
+                    .ok()
+                    .and_then(|mut s| s.rows.pop())
+                    .map(|r| r.outcome)
+            } else {
+                None
+            }
+        };
+        if let Some(ParseOutcome::Parsed(t)) = outcome {
+            let parsed = StatementParseResult {
+                format: if pdf { "bca_pdf" } else { "bca_csv" }.into(),
+                opening_balance: None,
+                closing_balance: None,
+                rows: vec![StatementRowOutcome {
+                    row_index: 0,
+                    raw_payload: e.raw_payload.clone(),
+                    outcome: ParseOutcome::Parsed(t),
+                }],
+            };
+            let (_, tx) = batch(
+                app.pool,
+                u,
+                account,
+                parsed,
+                true,
+                pdf,
+                Some(&e.payload_hash),
+            )
+            .await?;
+            transaction = tx;
+            error = None;
+            IngestionStatus::Parsed
+        } else {
+            IngestionStatus::NeedsReview
+        }
+    } else {
+        e.parse_status
+    };
     let updated = repo
         .update_parse_outcome(u, id, status, error, true)
         .await?;
@@ -172,10 +215,15 @@ async fn statement(
     })
     .await
     .map_err(|_| INTERNAL)??;
-    let (result,_)=batch(app.pool,u,account,parsed,commit,pdf,None).await?;if commit{created(result)}else{ok(result)}
+    let (result, _) = batch(app.pool, u, account, parsed, commit, pdf, None).await?;
+    if commit {
+        created(result)
+    } else {
+        ok(result)
+    }
 }
-fn existing_legs(accounts:&[Account],existing:&[Transaction])->Vec<TransferLeg>{
-existing
+fn existing_legs(accounts: &[Account], existing: &[Transaction]) -> Vec<TransferLeg> {
+    existing
         .iter()
         .filter_map(|t| {
             let a = accounts.iter().find(|a| a.id == t.account_id)?;
@@ -194,22 +242,94 @@ existing
         })
         .collect::<Vec<_>>()
 }
-pub async fn manual_transfer(pool:&PgPool,u:Uuid,input:&CreateTransactionInput)->Result<Option<Response>>{
- if input.kind==TransactionKind::Transfer||!input.splits.is_empty()||input.counterparty_account_id.is_some()||input.amount<=Decimal::ZERO{return Ok(None)}
- let accounts=AccountRepo::new(pool.clone()).list(u,AccountFilter{group_id:None,account_type:None}).await?;
- let source=accounts.iter().find(|a|a.id==input.account_id).ok_or(Error(404,"NOT_FOUND"))?;
- if input.currency.is_some_and(|c|c!=source.currency){return Err(DomainError::CurrencyMismatch.into())}
- if source.currency!=Currency::Idr||!matches!(source.account_type,AccountType::Bank|AccountType::Ewallet){return Ok(None)}
- let repo=TransactionRepo::new(pool.clone());
- let gap=chrono::Duration::minutes(30);
- let existing=repo.find_candidates_for_dedup_and_recon(u,input.occurred_at.checked_sub_signed(gap).ok_or(BAD)?,input.occurred_at.checked_add_signed(gap).ok_or(BAD)?).await?;
- let legs=existing_legs(&accounts,&existing);
- let incoming=TransferLeg{transaction_id:None,account:descriptor(source),kind:input.kind,amount:Money::idr(input.amount),occurred_at:input.occurred_at,timestamp_precision:TimestampPrecision::ExactTimestamp,merchant:input.merchant.clone(),memo:input.memo.clone(),is_shopeepay_va:is_shopeepay_va_memo(&input.memo,input.merchant.as_deref()),reconciliation_status:input.reconciliation_status};
- let TransferReconciliationOutcome::Matched(m)=reconcile_transfer_single(&incoming,&legs)? else{return Ok(None)};
- let action=StatementCommitAction::MergeTransfer{raw_event_index:None,existing_counterpart_id:m.matched_existing_transaction_id,source_account_id:m.source_account_id,counterparty_account_id:m.destination_account_id,transfer_amount:m.transfer_amount.amount,currency:Currency::Idr,occurred_at:input.occurred_at,posted_at:input.posted_at,merchant:input.merchant.clone(),memo:input.memo.clone(),provider_ref:input.provider_ref.clone(),admin_fee:m.admin_fee.map(|f|(f.amount,"Biaya Admin Bank".into()))};
- let mut result=repo.commit_statement_batch(u,StatementCommitPlan{target_account_id:source.id,raw_events:vec![],actions:vec![action]}).await?;
- let (transfer,fee)=result.merged_transfers.pop().ok_or(INTERNAL)?;
- created(json!({"transaction":entries::transaction(transfer),"reconciled_transfer":true,"admin_fee_transaction":fee.map(entries::transaction)})).map(Some)
+pub async fn manual_transfer(
+    pool: &PgPool,
+    u: Uuid,
+    input: &CreateTransactionInput,
+) -> Result<Option<Response>> {
+    if input.kind == TransactionKind::Transfer
+        || !input.splits.is_empty()
+        || input.counterparty_account_id.is_some()
+        || input.amount <= Decimal::ZERO
+    {
+        return Ok(None);
+    }
+    let accounts = AccountRepo::new(pool.clone())
+        .list(
+            u,
+            AccountFilter {
+                group_id: None,
+                account_type: None,
+            },
+        )
+        .await?;
+    let source = accounts
+        .iter()
+        .find(|a| a.id == input.account_id)
+        .ok_or(Error(404, "NOT_FOUND"))?;
+    if input.currency.is_some_and(|c| c != source.currency) {
+        return Err(DomainError::CurrencyMismatch.into());
+    }
+    if source.currency != Currency::Idr
+        || !matches!(
+            source.account_type,
+            AccountType::Bank | AccountType::Ewallet
+        )
+    {
+        return Ok(None);
+    }
+    let repo = TransactionRepo::new(pool.clone());
+    let gap = chrono::Duration::minutes(30);
+    let existing = repo
+        .find_candidates_for_dedup_and_recon(
+            u,
+            input.occurred_at.checked_sub_signed(gap).ok_or(BAD)?,
+            input.occurred_at.checked_add_signed(gap).ok_or(BAD)?,
+        )
+        .await?;
+    let legs = existing_legs(&accounts, &existing);
+    let incoming = TransferLeg {
+        transaction_id: None,
+        account: descriptor(source),
+        kind: input.kind,
+        amount: Money::idr(input.amount),
+        occurred_at: input.occurred_at,
+        timestamp_precision: TimestampPrecision::ExactTimestamp,
+        merchant: input.merchant.clone(),
+        memo: input.memo.clone(),
+        is_shopeepay_va: is_shopeepay_va_memo(&input.memo, input.merchant.as_deref()),
+        reconciliation_status: input.reconciliation_status,
+    };
+    let TransferReconciliationOutcome::Matched(m) = reconcile_transfer_single(&incoming, &legs)?
+    else {
+        return Ok(None);
+    };
+    let action = StatementCommitAction::MergeTransfer {
+        raw_event_index: None,
+        existing_counterpart_id: m.matched_existing_transaction_id,
+        source_account_id: m.source_account_id,
+        counterparty_account_id: m.destination_account_id,
+        transfer_amount: m.transfer_amount.amount,
+        currency: Currency::Idr,
+        occurred_at: input.occurred_at,
+        posted_at: input.posted_at,
+        merchant: input.merchant.clone(),
+        memo: input.memo.clone(),
+        provider_ref: input.provider_ref.clone(),
+        admin_fee: m.admin_fee.map(|f| (f.amount, "Biaya Admin Bank".into())),
+    };
+    let mut result = repo
+        .commit_statement_batch(
+            u,
+            StatementCommitPlan {
+                target_account_id: source.id,
+                raw_events: vec![],
+                actions: vec![action],
+            },
+        )
+        .await?;
+    let (transfer, fee) = result.merged_transfers.pop().ok_or(INTERNAL)?;
+    created(json!({"transaction":entries::transaction(transfer),"reconciled_transfer":true,"admin_fee_transaction":fee.map(entries::transaction)})).map(Some)
 }
 
 fn descriptor(a: &Account) -> AccountDescriptor {
@@ -242,8 +362,8 @@ async fn batch(
     parsed: StatementParseResult,
     commit: bool,
     pdf: bool,
- replay_hash:Option<&str>,
-) -> Result<(Value,Option<Value>)> {
+    replay_hash: Option<&str>,
+) -> Result<(Value, Option<Value>)> {
     let id = account.id;
     let repo = TransactionRepo::new(pool.clone());
     let engine = catalog::engine(&pool, u).await?;
@@ -272,8 +392,12 @@ async fn batch(
         valid.iter().map(|t| t.occurred_at).max(),
     ) {
         let gap = chrono::Duration::days(2);
-        repo.find_candidates_for_dedup_and_recon(u, lo.checked_sub_signed(gap).ok_or(BAD)?, hi.checked_add_signed(gap).ok_or(BAD)?)
-            .await?
+        repo.find_candidates_for_dedup_and_recon(
+            u,
+            lo.checked_sub_signed(gap).ok_or(BAD)?,
+            hi.checked_add_signed(gap).ok_or(BAD)?,
+        )
+        .await?
     } else {
         vec![]
     };
@@ -299,7 +423,7 @@ async fn batch(
             .collect::<Vec<_>>(),
     )?
     .into_iter();
-    let legs=existing_legs(&accounts,&existing);
+    let legs = existing_legs(&accounts, &existing);
     let mut matches = reconcile_transfers_batch(
         &valid
             .iter()
@@ -341,7 +465,9 @@ async fn batch(
             parse_status: IngestionStatus::Parsed,
             parse_error: None,
         };
-        if let Some(hash)=replay_hash{event.payload_hash=Some(hash.to_owned());}
+        if let Some(hash) = replay_hash {
+            event.payload_hash = Some(hash.to_owned());
+        }
         if let ParseOutcome::Parsed(t) = r.outcome {
             if t.amount.currency != account.currency {
                 return Err(DomainError::CurrencyMismatch.into());
@@ -444,14 +570,19 @@ async fn batch(
         plan.raw_events.push(event);
         rows.push(row);
     }
-    let mut replayed=None;
- if commit {
- let saved=repo.commit_statement_batch(u,plan).await?;
- balance=saved.account_balance;
- if replay_hash.is_some(){
- replayed=saved.created_transactions.into_iter().next().or_else(||saved.merged_transfers.into_iter().next().map(|(t,_)|t)).map(entries::transaction);
- }
+    let mut replayed = None;
+    if commit {
+        let saved = repo.commit_statement_batch(u, plan).await?;
+        balance = saved.account_balance;
+        if replay_hash.is_some() {
+            replayed = saved
+                .created_transactions
+                .into_iter()
+                .next()
+                .or_else(|| saved.merged_transfers.into_iter().next().map(|(t, _)| t))
+                .map(entries::transaction);
+        }
     }
     let result = json!({"format":parsed.format,"committed":commit,"summary":{"total":rows.len(),"baru":new,"duplikat":duplicate,"transfer_terdeteksi":transfer,"perlu_review":review},"rows":rows,"account_balance":format!("{balance:.2}")});
-    Ok((result,replayed))
+    Ok((result, replayed))
 }

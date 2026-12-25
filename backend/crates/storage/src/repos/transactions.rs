@@ -983,7 +983,9 @@ impl TransactionRepo {
         if existing.kind == TransactionKind::Transfer
             || existing.reconciliation_status == ReconciliationStatus::Reconciled
         {
-            return Err(DomainError::Conflict("counterpart already reconciled".into()));
+            return Err(DomainError::Conflict(
+                "counterpart already reconciled".into(),
+            ));
         }
 
         let mut lock_ids = vec![

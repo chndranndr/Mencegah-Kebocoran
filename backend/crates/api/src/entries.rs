@@ -140,7 +140,9 @@ async fn create(
             input.reconciliation_status = ReconciliationStatus::NeedsReview;
         }
     }
-    if let Some(response)=ingest::manual_transfer(&app.pool,u,&input).await?{return Ok(response)}
+    if let Some(response) = ingest::manual_transfer(&app.pool, u, &input).await? {
+        return Ok(response);
+    }
     let t = TransactionRepo::new(app.pool).create(u, input).await?;
     created(
         json!({"transaction":transaction(t),"reconciled_transfer":false,"admin_fee_transaction":null}),

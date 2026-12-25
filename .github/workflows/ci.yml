@@ -57,14 +57,7 @@ jobs:
       - name: Run canonical checks
         env:
           DATABASE_URL: postgres://mk_dev:mk_dev_password@localhost:5432/mencegah_kebocoran
-        run: |
-          cargo fmt --manifest-path backend/Cargo.toml --all
-          for file in $(git diff --name-only -- '*.rs'); do
-            echo "BEGIN_RUST $file"
-            cat "$file"
-            echo END_RUST
-          done
-          ./scripts/check.sh
+        run: ./scripts/check.sh
 
       - name: Exercise the live API and web application
         env:
@@ -88,4 +81,7 @@ jobs:
           web=$!
           curl -fsS --retry 15 --retry-connrefused --retry-delay 1 "$WEB_BASE_URL" >/dev/null
           node tests/e2e/run.mjs --self-test
-          node tests/e2e/run.mjs --tier=1,2,3,4
+          node tests/e2e/run.mjs --tier=all
+          kill -0 "$worker"
+          npm install --prefix "$RUNNER_TEMP/browser" --ignore-scripts --no-audit --no-fund playwright-core@1.55.0
+          NODE_PATH="$RUNNER_TEMP/browser/node_modules" node tests/acceptance/web.cjs
