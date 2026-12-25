@@ -57,4 +57,35 @@ jobs:
       - name: Run canonical checks
         env:
           DATABASE_URL: postgres://mk_dev:mk_dev_password@localhost:5432/mencegah_kebocoran
-        run: ./scripts/check.sh
+        run: |
+          cargo fmt --manifest-path backend/Cargo.toml --all
+          for file in backend/crates/{api,worker}/src/*.rs; do
+            echo "BEGIN_RUST $file"
+            cat "$file"
+            echo END_RUST
+          done
+          ./scripts/check.sh
+
+      - name: Exercise the live API and web application
+        env:
+          DATABASE_URL: postgres://mk_dev:mk_dev_password@localhost:5432/mencegah_kebocoran
+          API_BASE_URL: http://127.0.0.1:8080
+          WEB_BASE_URL: http://localhost:3000
+          BACKEND_API_URL: http://127.0.0.1:8080
+        run: |
+          set -euo pipefail
+          cargo build --manifest-path backend/Cargo.toml -p mk-api -p mk-worker
+          export JWT_SECRET="$(openssl rand -hex 32)"
+          backend/target/debug/mk-api &
+          api=$!
+          trap 'kill "$api" "${web:-}" "${worker:-}" 2>/dev/null || true' EXIT
+          curl -fsS --retry 12 --retry-connrefused --retry-delay 1 "$API_BASE_URL/health"
+          node tests/acceptance/ledger.mjs
+          backend/target/debug/mk-worker &
+          worker=$!
+          unset JWT_SECRET
+          pnpm --dir apps/web dev &
+          web=$!
+          curl -fsS --retry 15 --retry-connrefused --retry-delay 1 "$WEB_BASE_URL" >/dev/null
+          node tests/e2e/run.mjs --self-test
+          node tests/e2e/run.mjs --tier=1,2,3,4
