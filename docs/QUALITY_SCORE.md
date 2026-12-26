@@ -2,6 +2,8 @@
 
 Tracks implementation maturity, test coverage, and architectural compliance across every domain and layer. Update this matrix as phases progress or during garbage-collection passes.
 
+**Phase 2 planning update (2026-12-26)** · [ADR-002](design-docs/adr-002-mobile-stack.md) proposes React Native and Kotlin. TD-003 stays open until the decision is accepted at [M0](exec-plans/active/phase-2-mobile-listener-ocr.md). Mobile stays at **D** pending [acceptance evidence](product-specs/phase-2-acceptance.md).
+
 | Domain / Layer | Location | Grade | Current State | Key Gaps / Next Action |
 | :--- | :--- | :--- | :--- | :--- |
 | Harness & Guardrails | `AGENTS.md`, `.agents/`, `scripts/`, `.github/` | **A** | Canonical `scripts/check.sh`, Antigravity `PreToolUse` safety gate & `Stop` hook (`decision: "continue"`), skills (`verify`, `add-parser`), invariant checks, doc-link checks, CI, `CODEOWNERS` active. | Keep acceptance tests protected (TD-004). |
