@@ -18,8 +18,7 @@ PROTECTED_WRITE_PATHS = (
     "scripts/check-invariants.sh",
     ".agents/hooks.json",
     ".agents/hooks/",
-    # Uncomment once Phase 1 acceptance tests are reviewed and committed (TD-004):
-    # "tests/acceptance/",
+    "tests/acceptance/",
 )
 
 DESTRUCTIVE_CMD_PATTERNS = (

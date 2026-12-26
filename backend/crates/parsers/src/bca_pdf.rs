@@ -456,6 +456,21 @@ fn infer_fallback_year_from_entries(entries: &[String], period: Option<&PeriodCo
     Utc::now().year()
 }
 
+/// Revisit an extracted row without retaining a password or inventing a statement year.
+pub fn reparse_pdf_row(raw: &str, currency: Currency, credit_card: bool) -> ParseOutcome {
+    let date = raw
+        .split_whitespace()
+        .next()
+        .and_then(crate::bca_common::parse_dd_mm_yyyy);
+    let Some(date) = date else {
+        return ParseOutcome::NeedsReview {
+            reason: "statement period required".into(),
+            raw_excerpt: safe_excerpt(raw),
+        };
+    };
+    parse_pdf_entry(raw, currency, None, &mut None, date.year(), credit_card)
+}
+
 fn parse_pdf_entry(
     raw_payload: &str,
     currency: Currency,
