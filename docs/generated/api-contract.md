@@ -758,6 +758,7 @@ Examples (gapless, overlap-free, panic-free):
   ```
 
 #### 40. `GET /api/exchange-rates` (Auth)
+- Effective rates for the authenticated user. Each currency falls back to the installation default. Accounts, reports, transactions and snapshots use the same scope.
 - Seeded defaults: `IDR = "1.000000"`, `USD = "16000.000000"`, `JPY = "105.000000"`, `SGD = "11800.000000"`.
 - **Response `200 OK`:**
   ```json
@@ -770,6 +771,7 @@ Examples (gapless, overlap-free, panic-free):
   ```
 
 #### 41. `PUT /api/exchange-rates` (Auth)
+- Upserts an override for the JWT subject only. Request fields cannot select another owner. Previously booked IDR amounts remain unchanged.
 - **Request:** `{ "currency": "USD", "rate_to_idr": "16250.500000" }` (`rate_to_idr > 0`, max 6 decimal places).
 - Rejects modifying `IDR` to any rate other than `"1.000000"` with `400 VALIDATION_ERROR`.
 - **Response `200 OK`:** `{ "rate": { "currency": "USD", "rate_to_idr": "16250.500000", "updated_at": "2026-12-01T12:00:00Z" } }`

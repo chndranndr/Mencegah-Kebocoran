@@ -1,6 +1,6 @@
 # Phase 1 Execution Plan: Core Ledger, BCA Import & Web MVP
 
-**Status:** Phase 1 functional checks passed, pending PR review  
+**Status:** Merged in [PR #2](https://github.com/chndranndr/Mencegah-Kebocoran/pull/2). [Main CI passed](https://github.com/chndranndr/Mencegah-Kebocoran/actions/runs/51876735979). See [Phase 1.5](../../phase-1.5.md).
 **Source PRD:** [../../product-specs/prd.md](../../product-specs/prd.md) (Section 9 — Fase 1)
 
 ## Goal & Definition of Done

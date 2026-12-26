@@ -390,7 +390,7 @@ impl TransactionRepo {
 
         let money = Money::new(input.amount, currency);
         let (primary_delta, cp_delta) = signed_balance_delta(input.kind, money)?;
-        let rate_to_idr = ExchangeRateRepo::get_rate_in_tx(db_tx, currency).await?;
+        let rate_to_idr = ExchangeRateRepo::get_rate_in_tx(db_tx, user_id, currency).await?;
         let idr_amount = money.convert_to_idr(rate_to_idr)?.amount();
 
         // Apply balance deltas in memory first so any overflow rolls back before persisting.
@@ -613,7 +613,8 @@ impl TransactionRepo {
         let new_money = Money::new(new_amount, new_currency);
         let (new_p_delta, new_cp_delta) = signed_balance_delta(new_kind, new_money)?;
         let new_idr_amount = if new_amount != existing.amount || new_currency != existing.currency {
-            let rate_to_idr = ExchangeRateRepo::get_rate_in_tx(&mut db_tx, new_currency).await?;
+            let rate_to_idr =
+                ExchangeRateRepo::get_rate_in_tx(&mut db_tx, user_id, new_currency).await?;
             new_money.convert_to_idr(rate_to_idr)?.amount()
         } else {
             existing.idr_amount
@@ -1030,7 +1031,7 @@ impl TransactionRepo {
         let transfer_money = Money::new(params.transfer_amount, params.currency);
         let (tx_p_delta, tx_cp_delta) =
             signed_balance_delta(TransactionKind::Transfer, transfer_money)?;
-        let rate_to_idr = ExchangeRateRepo::get_rate_in_tx(db_tx, params.currency).await?;
+        let rate_to_idr = ExchangeRateRepo::get_rate_in_tx(db_tx, user_id, params.currency).await?;
         let idr_amount = transfer_money.convert_to_idr(rate_to_idr)?.amount();
 
         if let Some(acc) = accounts.get_mut(&params.source_account_id) {

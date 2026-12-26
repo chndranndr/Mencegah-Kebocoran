@@ -1,6 +1,6 @@
 # Core Database Schema Specification
 
-> Synchronized with [202612240001_init_core_ledger.sql](../../backend/migrations/202612240001_init_core_ledger.sql). All monetary columns use `NUMERIC(18,2)` and FX exchange rates use `NUMERIC(18,6)`. Never use `FLOAT`, `REAL`, or `DOUBLE PRECISION` in SQL migrations.
+> Synchronized with [202612240001_init_core_ledger.sql](../../backend/migrations/202612240001_init_core_ledger.sql) and [user rates](../../backend/migrations/202612260001_user_exchange_rates.sql). All monetary columns use `NUMERIC(18,2)` and FX exchange rates use `NUMERIC(18,6)`. Never use `FLOAT`, `REAL`, or `DOUBLE PRECISION` in SQL migrations.
 
 Related documents:
 - Frozen REST API contract: [api-contract.md](api-contract.md)
@@ -121,6 +121,11 @@ All tables use UUID primary keys generated via PostgreSQL 16 built-in `gen_rando
 - `updated_at TIMESTAMPTZ NOT NULL`
 - Constraint: `chk_exchange_rates_idr_unity` (`currency <> 'IDR' OR rate_to_idr = 1.000000`)
 - Seeded defaults: `IDR = 1.000000`, `USD = 16000.000000`, `JPY = 105.000000`, `SGD = 11800.000000`.
+
+### 12. `user_exchange_rates`
+- Primary key `(user_id, currency)` references users (cascade on delete) and default exchange rates respectively.
+- Positive `NUMERIC(18,6)` with IDR fixed at one. A trigger refreshes `updated_at`.
+- Missing overrides use the last installation-wide rate for that currency. The API only writes overrides.
 
 ## Planned Future Tables (Not Yet Migrated)
 

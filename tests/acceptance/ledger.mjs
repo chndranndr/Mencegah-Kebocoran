@@ -83,3 +83,29 @@ for (const [debit, fee] of [['100000.00', '0.00'], ['101000.00', '1000.00']]) {
   assert.equal(await getAccountBalance(c, dst.id), '100000.00');
   assert.equal((await c.get('/api/dashboard/summary?month=2026-12')).json.total_expense, fee);
 }
+
+// Neither a forged owner nor a subsequent write can change another user's valuations.
+const fxPath = '/api/exchange-rates';
+const usd = async t => (await call(fxPath, 200, t)).rates.find(r => r.currency === 'USD').rate_to_idr;
+const alice = await register();
+const bob = await register();
+const original = await usd(bob.token);
+await call(fxPath, 200, alice.token, {
+  currency: 'USD', rate_to_idr: '17001.000000', user_id: bob.user.id,
+}, 'PUT');
+assert.equal(await usd(bob.token), original);
+await call(fxPath, 200, bob.token, { currency: 'USD', rate_to_idr: '18002.000000' }, 'PUT');
+for (const [owner, expected] of [[alice, '17001'], [bob, '18002']]) {
+  assert.equal(await usd(owner.token), expected + '.000000');
+  const { account: wallet } = await call('/api/accounts', 201, owner.token, {
+    name: 'USD', account_type: 'bank', currency: 'USD', initial_balance: '2.00',
+  });
+  assert.equal(wallet.idr_balance, String(2n * BigInt(expected)) + '.00');
+  const { transaction: debit } = await call('/api/transactions', 201, owner.token, {
+    ...entry, account_id: wallet.id, amount: '1.00',
+  });
+  assert.equal(debit.idr_amount, expected + '.00');
+  const snapshot = await call('/api/snapshots/trigger', 201, owner.token, {});
+  assert.equal(snapshot.net_worth_idr, expected + '.00');
+}
+console.log('Per-user FX isolation passed');

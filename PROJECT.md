@@ -84,9 +84,11 @@ Every Survey feature is assigned to an explicit milestone (none unassigned).
 | M3 | Core Ledger, Dedup, Recon & Rules Engine | `backend/crates/ledger/src/**`, `backend/crates/ledger/tests/**` | M1 | DONE (Iter 2 unanimous PASS 5/5; 21/21 tests) | `a95fe2772b46627a1b1cdb7316df269a` |
 | M4 | BCA CSV/PDF Parser & Synthetic Fixtures | `backend/crates/parsers/src/**`, `backend/crates/parsers/tests/**`, `fixtures/anonymized/bca/**` | M1 | DONE (Iter 2 unanimous PASS 5/5; 23/23 tests) | `cda922ac7e4eb6b1a138ed66933eecda` |
 | M5 | Web Dashboard MVP | `apps/web/**` | M1 | DONE (Iter 2 unanimous PASS 5/5; 21/21 tests, build/lint ok) | `40d58fb79c39a50d3b3223c7519f5bf7` |
-| M6 | Backend REST API, Worker & Acceptance Tests | `backend/crates/api/**`, `backend/crates/worker/**`, `tests/acceptance/**` | M2, M3, M4 | PLANNED | — |
+| M6 | Backend REST API, Worker & Acceptance Tests | `backend/crates/api/**`, `backend/crates/worker/**`, `tests/acceptance/**` | M2, M3, M4 | DONE (PR #2) | — |
 | E2E | E2E Testing Track (Opaque-Box Suite Tiers 1–4) | `tests/e2e/**`, `TEST_INFRA.md`, `TEST_READY.md` | none (uses frozen Interface Contracts below) | DONE (`TEST_READY.md` published, 221 live tests + 6 self-tests) | `4dae5b0575e33be57114137691d6d9ec` |
-| M7 | Final Milestone (E2E Tiers 1–4 + Tier 5 Hardening + CI + Docs) | Full repo integration fixes, `tests/e2e/tier5/**`, `.github/workflows/ci.yml`, `docs/exec-plans/active/phase-1-core-ledger-bca.md`, `docs/exec-plans/tech-debt-tracker.md`, `docs/QUALITY_SCORE.md`, `docs/generated/db-schema.md` | M5, M6, E2E (`TEST_READY.md`) | PLANNED | — |
+| M7 | Final Milestone (E2E Tiers 1–4 + Tier 5 Hardening + CI + Docs) | Full repo integration fixes, `tests/e2e/tier5/**`, `.github/workflows/ci.yml`, `docs/exec-plans/active/phase-1-core-ledger-bca.md`, `docs/exec-plans/tech-debt-tracker.md`, `docs/QUALITY_SCORE.md`, `docs/generated/db-schema.md` | M5, M6, E2E (`TEST_READY.md`) | Tiers 1–4 passed (PR #2), Tier 5 pending | — |
+
+See [Phase 1.5](docs/phase-1.5.md) for user-specific FX, private staging and recovery.
 
 ## Interface Contracts
 

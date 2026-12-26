@@ -13,3 +13,4 @@ Tracks implementation maturity, test coverage, and architectural compliance acro
 | Web Dashboard | `apps/web` | **B** | Next.js + Tailwind + Recharts + Vitest MVP scaffolded; `tsc --noEmit && eslint .` and 21/21 Vitest tests pass. | Web routes passed the live suite. |
 | E2E Test Suite | `tests/e2e`, `TEST_INFRA.md`, `TEST_READY.md` | **A-** | E2E track passed Gate 2 (5/5); 221 live tests (Tiers 1–4) + 6 offline self-tests ready. | 221/221 live tests passed against PostgreSQL, Axum and Next.js in CI. |
 | Mobile & Android Listener | `apps/mobile` | **D** | Privacy & allowlist contract documented; framework ADR deferred to Phase 2. | Finalize ADR-002 (Flutter vs. RN) and implement Kotlin `NotificationListenerService` (`TD-003`). |
+| Private staging and recovery | `infra/staging`, `infra/backup` | Pending host | [Phase 1.5](phase-1.5.md) covers HTTPS, user FX isolation and restore rehearsal. | Verify persistent host, schedule and masked statement. |

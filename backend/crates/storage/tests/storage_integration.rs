@@ -64,7 +64,7 @@ async fn migrations_idempotent_and_seeded_fx_rates() -> Result<(), Box<dyn std::
     // Calling migrations a second time must be a safe no-op.
     run_migrations(&pool).await?;
 
-    let fx = ExchangeRateRepo::new(pool);
+    let fx = ExchangeRateRepo::new(pool, Uuid::new_v4());
     let rates = fx.get_map().await?;
     assert_eq!(rates.get(&Currency::Idr).copied(), Some(dec!(1.000000)));
     assert_eq!(rates.get(&Currency::Usd).copied(), Some(dec!(16000.000000)));
@@ -1535,7 +1535,7 @@ async fn update_preserves_historical_fx_on_metadata_edit_and_rejects_cross_curre
     let user = create_test_user(&pool, "fx-preserve").await?;
     let accounts = AccountRepo::new(pool.clone());
     let txs = TransactionRepo::new(pool.clone());
-    let fx = ExchangeRateRepo::new(pool.clone());
+    let fx = ExchangeRateRepo::new(pool.clone(), user.id);
 
     let usd_acc = accounts
         .create(
@@ -1598,7 +1598,7 @@ async fn update_preserves_historical_fx_on_metadata_edit_and_rejects_cross_curre
         .await?;
     let original_idr = created.transaction.idr_amount;
 
-    // Change global FX rate, then perform metadata-only update -> idr_amount must stay unchanged.
+    // Change user FX rate, then perform metadata-only update -> idr_amount must stay unchanged.
     fx.upsert(Currency::Usd, dec!(18000.000000)).await?;
     let updated_meta = txs
         .update(
