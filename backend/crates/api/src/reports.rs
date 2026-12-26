@@ -93,7 +93,7 @@ async fn summary(
     let data = AnalyticsRepo::new(app.pool.clone())
         .period_summary(u, start, end, q.group_id)
         .await?;
-    let fx = ExchangeRateRepo::new(app.pool.clone()).get_map().await?;
+    let fx = ExchangeRateRepo::new(app.pool.clone(), u).get_map().await?;
     let i = data.total_income_idr;
     let e = data.total_expense_idr;
     let mut balances = vec![];
@@ -135,7 +135,7 @@ async fn progress(
         .expense_totals_by_category_idr(u, start, end)
         .await?;
     let cats = CategoryRepo::new(pool.clone()).list(u, None).await?;
-    let fx = ExchangeRateRepo::new(pool).get_map().await?;
+    let fx = ExchangeRateRepo::new(pool, u).get_map().await?;
     let mut values = vec![];
     for b in items {
         let total: Decimal = expenses
@@ -211,12 +211,16 @@ async fn remove(
     BudgetRepo::new(app.pool).delete(u, id).await?;
     empty()
 }
-async fn rates(State(app): State<App>) -> Reply {
-    ok(json!({"rates":ExchangeRateRepo::new(app.pool).list().await?}))
+async fn rates(State(app): State<App>, Extension(u): Extension<Uuid>) -> Reply {
+    ok(json!({"rates":ExchangeRateRepo::new(app.pool, u).list().await?}))
 }
-async fn rate(State(app): State<App>, Json(v): Json<Value>) -> Reply {
+async fn rate(
+    State(app): State<App>,
+    Extension(u): Extension<Uuid>,
+    Json(v): Json<Value>,
+) -> Reply {
     let n = fx_rate_decimal_str::deserialize(&v["rate_to_idr"]).map_err(|_| BAD)?;
-    ok(json!({"rate":ExchangeRateRepo::new(app.pool).upsert(field(&v,"currency")?,n).await?}))
+    ok(json!({"rate":ExchangeRateRepo::new(app.pool, u).upsert(field(&v,"currency")?,n).await?}))
 }
 async fn trigger(
     State(app): State<App>,
@@ -261,7 +265,7 @@ async fn snapshots(
         .map(|(d, (n, items))| json!({"date":d,"net_worth_idr":fmt(n),"by_account":items}))
         .collect::<Vec<_>>();
     let mut buckets = BTreeMap::new();
-    let fx = ExchangeRateRepo::new(app.pool.clone()).get_map().await?;
+    let fx = ExchangeRateRepo::new(app.pool.clone(), u).get_map().await?;
     for x in accounts(&app.pool, u, &q).await? {
         *buckets
             .entry(x.account_type.to_string())

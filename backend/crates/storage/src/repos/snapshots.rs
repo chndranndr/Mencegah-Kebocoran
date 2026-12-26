@@ -102,7 +102,7 @@ impl SnapshotRepo {
 
         for row in &account_rows {
             let account = row_to_account(row)?;
-            let rate = ExchangeRateRepo::get_rate_in_tx(&mut tx, account.currency).await?;
+            let rate = ExchangeRateRepo::get_rate_in_tx(&mut tx, user_id, account.currency).await?;
             let idr_money = account.balance_money().convert_to_idr(rate)?;
             net_worth = net_worth.checked_add(idr_money)?;
 

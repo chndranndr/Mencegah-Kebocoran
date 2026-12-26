@@ -1,4 +1,4 @@
-//! Global FX exchange rates (`exchange_rates`) repository.
+//! Per-user FX exchange rates (`exchange_rates`) repository.
 
 use std::collections::HashMap;
 
@@ -6,32 +6,37 @@ use chrono::{DateTime, Utc};
 use mk_domain::{Currency, DomainError, ExchangeRate};
 use rust_decimal::Decimal;
 use sqlx::{PgPool, Postgres, Row, Transaction as SqlxTx};
+use uuid::Uuid;
 
 use crate::db::{map_sqlx_error, parse_enum};
+
+const EFFECTIVE_RATES: &str = r#"
+    SELECT d.currency, COALESCE(o.rate_to_idr, d.rate_to_idr) AS rate_to_idr,
+           COALESCE(o.updated_at, d.updated_at) AS updated_at
+    FROM exchange_rates d
+    LEFT JOIN user_exchange_rates o ON o.currency = d.currency AND o.user_id = $1
+    ORDER BY d.currency
+"#;
 
 /// Repository for `exchange_rates`.
 #[derive(Debug, Clone)]
 pub struct ExchangeRateRepo {
     pool: PgPool,
+    user_id: Uuid,
 }
 
 impl ExchangeRateRepo {
-    pub const fn new(pool: PgPool) -> Self {
-        Self { pool }
+    pub const fn new(pool: PgPool, user_id: Uuid) -> Self {
+        Self { pool, user_id }
     }
 
     /// Lists all exchange rates ordered by currency code ascending.
     pub async fn list(&self) -> Result<Vec<ExchangeRate>, DomainError> {
-        let rows = sqlx::query(
-            r#"
-            SELECT currency, rate_to_idr, updated_at
-            FROM exchange_rates
-            ORDER BY currency ASC
-            "#,
-        )
-        .fetch_all(&self.pool)
-        .await
-        .map_err(map_sqlx_error)?;
+        let rows = sqlx::query(EFFECTIVE_RATES)
+            .bind(self.user_id)
+            .fetch_all(&self.pool)
+            .await
+            .map_err(map_sqlx_error)?;
 
         rows.iter().map(row_to_exchange_rate).collect()
     }
@@ -49,17 +54,25 @@ impl ExchangeRateRepo {
     /// Fetches the rate to IDR for a single currency inside an existing SQL transaction.
     pub async fn get_rate_in_tx(
         tx: &mut SqlxTx<'_, Postgres>,
+        user_id: Uuid,
         currency: Currency,
     ) -> Result<Decimal, DomainError> {
         if currency == Currency::Idr {
             return Ok(Decimal::ONE);
         }
-        let rate: Option<Decimal> =
-            sqlx::query_scalar("SELECT rate_to_idr FROM exchange_rates WHERE currency = $1")
-                .bind(currency.as_str())
-                .fetch_optional(&mut **tx)
-                .await
-                .map_err(map_sqlx_error)?;
+        let rate: Option<Decimal> = sqlx::query_scalar(
+            r#"
+            SELECT COALESCE(o.rate_to_idr, d.rate_to_idr)
+            FROM exchange_rates d
+            LEFT JOIN user_exchange_rates o ON o.currency = d.currency AND o.user_id = $2
+            WHERE d.currency = $1
+            "#,
+        )
+        .bind(currency.as_str())
+        .bind(user_id)
+        .fetch_optional(&mut **tx)
+        .await
+        .map_err(map_sqlx_error)?;
 
         rate.ok_or_else(|| {
             DomainError::NotFound(format!("exchange rate not found for {}", currency.as_str()))
@@ -93,15 +106,16 @@ impl ExchangeRateRepo {
         let normalized = rate_to_idr.round_dp(6);
         let row = sqlx::query(
             r#"
-            INSERT INTO exchange_rates (currency, rate_to_idr)
-            VALUES ($1, $2)
-            ON CONFLICT (currency) DO UPDATE
+            INSERT INTO user_exchange_rates (currency, rate_to_idr, user_id)
+            VALUES ($1, $2, $3)
+            ON CONFLICT (user_id, currency) DO UPDATE
                 SET rate_to_idr = EXCLUDED.rate_to_idr
             RETURNING currency, rate_to_idr, updated_at
             "#,
         )
         .bind(currency.as_str())
         .bind(normalized)
+        .bind(self.user_id)
         .fetch_one(&self.pool)
         .await
         .map_err(map_sqlx_error)?;

@@ -29,3 +29,8 @@ apps/mobile/node_modules/
 # OS & Editor
 .DS_Store
 Thumbs.db
+
+# Private database archives
+*.dump
+*.dump.gz
+*.backup

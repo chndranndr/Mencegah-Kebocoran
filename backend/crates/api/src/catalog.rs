@@ -110,7 +110,7 @@ async fn list_account(
     Query(q): Query<Value>,
 ) -> Reply {
     let repo = AccountRepo::new(app.pool.clone());
-    let rates = ExchangeRateRepo::new(app.pool).get_map().await?;
+    let rates = ExchangeRateRepo::new(app.pool, u).get_map().await?;
     let rows = repo
         .list(
             u,
@@ -138,7 +138,7 @@ async fn create_account(
     Json(v): Json<Value>,
 ) -> Reply {
     let repo = AccountRepo::new(app.pool.clone());
-    let rates = ExchangeRateRepo::new(app.pool).get_map().await?;
+    let rates = ExchangeRateRepo::new(app.pool, u).get_map().await?;
 
     let item = repo
         .create(
@@ -166,7 +166,7 @@ async fn update_account(
     Json(v): Json<Value>,
 ) -> Reply {
     let repo = AccountRepo::new(app.pool.clone());
-    let rates = ExchangeRateRepo::new(app.pool).get_map().await?;
+    let rates = ExchangeRateRepo::new(app.pool, u).get_map().await?;
 
     let item = repo
         .update(
