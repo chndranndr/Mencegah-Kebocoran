@@ -1598,7 +1598,7 @@ async fn update_preserves_historical_fx_on_metadata_edit_and_rejects_cross_curre
         .await?;
     let original_idr = created.transaction.idr_amount;
 
-    // Change global FX rate, then perform metadata-only update -> idr_amount must stay unchanged.
+    // Change user FX rate, then perform metadata-only update -> idr_amount must stay unchanged.
     fx.upsert(Currency::Usd, dec!(18000.000000)).await?;
     let updated_meta = txs
         .update(

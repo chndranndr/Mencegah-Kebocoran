@@ -100,7 +100,7 @@ for (const [owner, expected] of [[alice, '17001'], [bob, '18002']]) {
   const { account: wallet } = await call('/api/accounts', 201, owner.token, {
     name: 'USD', account_type: 'bank', currency: 'USD', initial_balance: '2.00',
   });
-  assert.equal(wallet.idr_balance, String(2 * Number(expected)) + '.00');
+  assert.equal(wallet.idr_balance, String(2n * BigInt(expected)) + '.00');
   const { transaction: debit } = await call('/api/transactions', 201, owner.token, {
     ...entry, account_id: wallet.id, amount: '1.00',
   });

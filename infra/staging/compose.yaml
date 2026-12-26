@@ -1,16 +1,18 @@
 name: mkstage
 x-db: &db
-  DATABASE_URL: postgres://mk:${POSTGRES_PASSWORD:?use random hex}@postgres:5432/mk
+  DATABASE_URL: postgres://mk:${POSTGRES_PASSWORD:?use random hex}@postgres:5432/${STAGING_DB:-mk}
 services:
   postgres:
     image: postgres:16
     restart: unless-stopped
     environment:
-      POSTGRES_USER: mk
+      POSTGRES_USER: postgres
       POSTGRES_DB: mk
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?use random hex}
+      POSTGRES_PASSWORD: ${PG_ADMIN_PASSWORD:?use separate random hex}
+      APP_PASSWORD: ${POSTGRES_PASSWORD:?use random hex}
     volumes:
       - db:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/01-app.sql:ro
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "mk", "-d", "mk", "-h", "127.0.0.1"]
       interval: 3s
